@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <!-- Dokunmatik ekranda iki parmakla yakınlaştırmaya (pinch-to-zoom) tam izin verir -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Asım Taha Meal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter (Okunaklı Türkçe) ve Amiri (Klasik Arapça Hat) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Tema Değişkenleri */
+        :root, [data-theme="gece"] {
+            --bg-main: #000000;
+            --bg-card: #121212;
+            --bg-elevated: #1c1c1c;
+            --text-main: #ffffff;
+            --text-muted: #d1d5db;
+            --border-color: #374151;
+            --accent: #f59e0b;
+            --accent-text: #000000;
+            --highlight-bg: #1e293b;
+            --highlight-border: #f59e0b;
+            --selected-bg: #0f2922;
+            --selected-border: #10b981;
+        }
+
+        [data-theme="gunduz"] {
+            --bg-main: #ffffff;
+            --bg-card: #f8fafc;
+            --bg-elevated: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #334155;
+            --border-color: #cbd5e1;
+            --accent: #0f766e;
+            --accent-text: #ffffff;
+            --highlight-bg: #fef3c7;
+            --highlight-border: #d97706;
+            --selected-bg: #ecfdf5;
+            --selected-border: #059669;
+        }
+
+        [data-theme="huzur"] {
+            --bg-main: #f7f1e3;
+            --bg-card: #efe6d5;
+            --bg-elevated: #e3d5ba;
+            --text-main: #3e2723;
+            --text-muted: #5d4037;
+            --border-color: #cbb89d;
+            --accent: #795548;
+            --accent-text: #ffffff;
+            --highlight-bg: #ffe8c2;
+            --highlight-border: #a16207;
+            --selected-bg: #dfebd8;
+            --selected-border: #2e7d32;
+        }
+
+        [data-theme="zumrut"] {
+            --bg-main: #062118;
+            --bg-card: #0c3326;
+            --bg-elevated: #144837;
+            --text-main: #fef9ef;
+            --text-muted: #cde3d9;
+            --border-color: #1f5c47;
+            --accent: #e9c46a;
+            --accent-text: #062118;
+            --highlight-bg: #18513e;
+            --highlight-border: #e9c46a;
+            --selected-bg: #1f4e5f;
+            --selected-border: #72efdd;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.25s ease, color 0.25s ease;
+            touch-action: manipulation pinch-zoom;
+        }
+
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            direction: rtl;
+            line-height: 2.1;
+            text-align: right;
+        }
+
+        .app-card {
+            background-color: var(--bg-card);
+            border: 2px solid var(--border-color);
+            border-radius: 1.25rem;
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .app-btn-primary {
+            background-color: var(--accent);
+            color: var(--accent-text);
+            font-weight: 700;
+            border-radius: 1rem;
+            transition: transform 0.1s ease, opacity 0.2s ease;
+        }
+        .app-btn-primary:active {
+            transform: scale(0.97);
+        }
+
+        .app-btn-secondary {
+            background-color: var(--bg-elevated);
+            color: var(--text-main);
+            border: 2px solid var(--border-color);
+            font-weight: 600;
+            border-radius: 1rem;
+            transition: transform 0.1s ease, background-color 0.2s ease;
+        }
+        .app-btn-secondary:active {
+            transform: scale(0.97);
+        }
+
+        .verse-reading {
+            background-color: var(--highlight-bg) !important;
+            border-color: var(--highlight-border) !important;
+            box-shadow: 0 0 0 3px var(--highlight-border);
+        }
+
+        .verse-selected {
+            background-color: var(--selected-bg) !important;
+            border-color: var(--selected-border) !important;
+            box-shadow: 0 0 0 2px var(--selected-border);
+        }
+
+        #toast {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-main);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body data-theme="gece" class="min-h-screen pb-36">
+
+    <!-- ÜST BAŞLIK: Uygulama Adı ve Ayarlar Butonu -->
+    <header class="sticky top-0 z-30 border-b-2 px-4 py-3 shadow-md" style="background-color: var(--bg-main); border-color: var(--border-color);">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+            <button type="button" id="headerHomeBtn" class="flex items-center gap-3 text-left focus:outline-none">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center shadow shrink-0" style="background-color: var(--accent); color: var(--accent-text);">
+                    <i data-lucide="book-open" class="w-6 h-6"></i>
+                </div>
+                <span class="font-extrabold text-xl sm:text-2xl tracking-tight">Asım Taha Meal</span>
+            </button>
+
+            <button type="button" id="headerSettingsBtn" class="app-btn-secondary px-4 py-2.5 flex items-center gap-2 text-base sm:text-lg shrink-0" aria-label="Ayarlar">
+                <i data-lucide="settings" class="w-6 h-6"></i>
+                <span>Ayarlar</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ANA İÇERİK -->
+    <main class="max-w-4xl mx-auto px-3 sm:px-4 pt-5 space-y-6">
+
+        <!-- 1. GÖRÜNÜM: ANA EKRAN -->
+        <section id="homeView" class="space-y-6">
+
+            <!-- Günün Özlü Sözü -->
+            <div class="app-card w-full p-5 sm:p-6 text-left space-y-3" style="border-color: var(--accent);">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold" style="background-color: var(--accent); color: var(--accent-text);">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        Günün Özlü Sözü
+                    </span>
+                    <button type="button" id="nextQuoteBtn" class="app-btn-secondary px-3 py-1.5 text-sm font-bold flex items-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>Değiştir</span>
+                    </button>
+                </div>
+                <blockquote id="quoteText" class="text-xl sm:text-2xl font-semibold leading-relaxed">
+                    "Sabır, kurtuluşun anahtarıdır."
+                </blockquote>
+                <div id="quoteAuthor" class="text-base sm:text-lg font-bold text-right" style="color: var(--accent);">
+                    — Mevlana Celaleddin Rumi
+                </div>
+            </div>
+
+            <!-- Meal Seçimi (13 Seçenek) -->
+            <div class="app-card p-5 sm:p-6 space-y-3">
+                <label for="mealSelectHome" class="block text-xl sm:text-2xl font-extrabold flex items-center gap-2">
+                    <i data-lucide="library" class="w-6 h-6" style="color: var(--accent);"></i>
+                    Meal Seçimi (13 Seçenek)
+                </label>
+                <select id="mealSelectHome"
+                    class="w-full p-4 rounded-xl border-2 text-lg sm:text-xl font-bold cursor-pointer focus:outline-none"
+                    style="background-color: var(--bg-main); color: var(--text-main); border-color: var(--accent);">
+                </select>
+                <div id="homeMealInfo" class="text-base font-medium" style="color: var(--text-muted);">
+                    Seçili Meal: Diyanet İşleri Meali
+                </div>
+            </div>
+
+            <!-- Büyük Sure Seç ve YouTube Butonları -->
+            <div class="space-y-3">
+                <button type="button" id="openSurahListBtn" class="app-btn-primary w-full p-6 sm:p-7 text-2xl sm:text-3xl flex items-center justify-between shadow-lg">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="list-ordered" class="w-8 h-8"></i>
+                        Sure Seç ve Oku
+                    </span>
+                    <i data-lucide="chevron-right" class="w-8 h-8"></i>
+                </button>
+                <a id="homeYoutubeBtn" href="https://www.youtube.com/results?search_query=Kuran%C4%B1%20Kerim%20meal" target="_blank" rel="noopener noreferrer"
+                    class="w-full p-4 sm:p-5 rounded-2xl font-extrabold text-xl sm:text-2xl flex items-center justify-center gap-3 shadow-lg bg-red-600 text-white active:scale-[0.98] transition-transform">
+                    <i data-lucide="youtube" class="w-7 h-7"></i>
+                    <span>YouTube'da Dinle</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- 2. GÖRÜNÜM: AYRI SURE SEÇİM EKRANI (114 SURE) -->
+        <section id="surahListView" class="hidden space-y-5">
+            <div class="flex items-center justify-between gap-3">
+                <button type="button" id="backToHomeBtn" class="app-btn-secondary px-4 py-3 text-base sm:text-lg flex items-center gap-2 shrink-0">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    Ana Ekran
+                </button>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-right">Sure Seçin (114)</h1>
+            </div>
+
+            <!-- Sure Arama Kutusu -->
+            <div class="app-card p-4">
+                <label for="surahSearchInput" class="block text-base sm:text-lg font-bold mb-2 flex items-center gap-2">
+                    <i data-lucide="search" class="w-5 h-5" style="color: var(--accent);"></i>
+                    Sure Ara (Ad veya Numara)
+                </label>
+                <input id="surahSearchInput" type="text" placeholder="Örnek: Fatiha, 36, Yasin, İhlas, İnşirah..."
+                    class="w-full p-4 rounded-xl border-2 text-lg sm:text-xl font-medium focus:outline-none"
+                    style="background-color: var(--bg-main); color: var(--text-main); border-color: var(--border-color);">
+            </div>
+
+            <!-- Sure Listesi -->
+            <div id="surahGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- 3. GÖRÜNÜM: SURE OKUMA EKRANI -->
+        <section id="readerView" class="hidden space-y-4">
+
+            <!-- Üst Bar: Surelere Dön ve Başlık -->
+            <div class="app-card p-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button type="button" id="backToSurahsBtn" class="app-btn-secondary px-4 py-3 text-base sm:text-lg flex items-center gap-2 shrink-0">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                        Sureler
+                    </button>
+                    <div class="min-w-0">
+                        <h1 id="readerSurahTitle" class="text-xl sm:text-2xl font-extrabold truncate">Fatiha Suresi</h1>
+                        <p id="readerSurahSubtitle" class="text-sm sm:text-base font-medium truncate" style="color: var(--text-muted);">7 Ayet</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SESLİ OKUMA VE YOUTUBE KARTI -->
+            <div class="app-card p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-lg sm:text-xl flex items-center gap-2">
+                        <i data-lucide="volume-2" class="w-6 h-6" style="color: var(--accent);"></i>
+                        Sesli Okuma
+                    </span>
+                    <span id="audioStatus" class="text-sm font-bold px-3 py-1 rounded-lg" style="background-color: var(--bg-elevated); color: var(--text-muted);">
+                        Hazır
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <button type="button" id="btnAudioPlay" class="app-btn-primary py-3.5 px-3 text-base sm:text-lg flex items-center justify-center gap-1.5">
+                        <i data-lucide="play" class="w-5 h-5"></i>
+                        <span>Oku</span>
+                    </button>
+                    <button type="button" id="btnAudioPause" class="app-btn-secondary py-3.5 px-3 text-base sm:text-lg flex items-center justify-center gap-1.5">
+                        <i data-lucide="pause" class="w-5 h-5"></i>
+                        <span>Duraklat</span>
+                    </button>
+                    <button type="button" id="btnAudioResume" class="app-btn-secondary py-3.5 px-3 text-base sm:text-lg flex items-center justify-center gap-1.5">
+                        <i data-lucide="play-circle" class="w-5 h-5"></i>
+                        <span>Devam Et</span>
+                    </button>
+                    <button type="button" id="btnAudioStop" class="app-btn-secondary py-3.5 px-3 text-base sm:text-lg flex items-center justify-center gap-1.5 text-red-400 cursor-pointer">
+                        <i data-lucide="square" class="w-5 h-5"></i>
+                        <span>Durdur</span>
+                    </button>
+                </div>
+
+                <a id="readerYoutubeBtn" href="https://www.youtube.com/results?search_query=Fatiha%20meal" target="_blank" rel="noopener noreferrer"
+                    class="w-full p-3.5 sm:p-4 rounded-xl font-extrabold text-lg sm:text-xl flex items-center justify-center gap-2.5 shadow bg-red-600 text-white active:scale-[0.98] transition-transform">
+                    <i data-lucide="youtube" class="w-6 h-6"></i>
+                    <span>YouTube'da Dinle</span>
+                </a>
+            </div>
+
+            <!-- AYET SEÇ / AYETE GİT (HESAP MAKİNESİ TUŞ TAKIMI) -->
+            <div class="app-card p-4 sm:p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="font-bold text-lg sm:text-xl flex items-center gap-2">
+                        <i data-lucide="calculator" class="w-6 h-6" style="color: var(--accent);"></i>
+                        Ayet Seç / Ayete Git
+                    </div>
+                    <span id="ayahRangeHint" class="text-sm font-bold px-3 py-1 rounded-lg" style="background-color: var(--bg-elevated); color: var(--text-muted);">
+                        1–7 arası
+                    </span>
+                </div>
+
+                <!-- Büyük Sayı Ekranı -->
+                <div class="w-full p-4 rounded-xl border-2 flex items-center justify-between gap-3"
+                    style="background-color: var(--bg-main); border-color: var(--accent);">
+                    <span class="text-base sm:text-lg font-bold" style="color: var(--text-muted);">Ayet No:</span>
+                    <span id="ayahCalcDisplay" class="text-3xl sm:text-4xl font-extrabold tracking-widest min-h-[2.5rem] text-right">
+                        —
+                    </span>
+                </div>
+
+                <!-- Satır İçi Uyarı Mesajı -->
+                <div id="ayahInlineMsg" class="hidden p-3 rounded-xl border-2 text-base font-bold text-center"
+                    style="background-color: var(--bg-elevated); border-color: #ef4444; color: #f87171;">
+                </div>
+
+                <!-- Hesap Makinesi Rakam Tuşları -->
+                <div id="numpadGrid" class="grid grid-cols-3 gap-2.5">
+                    <button type="button" data-digit="1" class="numpad-digit app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold">1</button>
+                    <button type="button" data-digit="2" class="numpad-digit app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold">2</button>
+                    <button type="button" data-digit="3" class="numpad-digit app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold">3</button>
+                    <button type="button" data-digit="4" class="numpad-digit app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold">4</button>
+                    <button type="button" data-digit="5" class="numpad-digit app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold">5</button>
+                    <button type="button" data-digit="6" class="numpad-digit app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold">6</button>
+                    <button type="button" data-digit="7" class="numpad-digit app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold">7</button>
+                    <button type="button" data-digit="8" class="numpad-digit app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold">8</button>
+                    <button type="button" data-digit="9" class="numpad-digit app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold">9</button>
+                    <button type="button" id="numpadClearBtn" class="app-btn-secondary py-4 text-xl sm:text-2xl font-extrabold text-red-400">C</button>
+                    <button type="button" data-digit="0" class="numpad-digit app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold">0</button>
+                    <button type="button" id="numpadBackBtn" class="app-btn-secondary py-4 text-2xl sm:text-3xl font-extrabold" aria-label="Sil">⌫</button>
+                </div>
+
+                <!-- Büyük Ayete Git Butonu -->
+                <button type="button" id="numpadGoBtn" class="app-btn-primary w-full py-4 text-xl sm:text-2xl flex items-center justify-center gap-2 shadow-lg">
+                    <i data-lucide="arrow-down-circle" class="w-6 h-6"></i>
+                    <span>Ayete Git</span>
+                </button>
+            </div>
+
+            <!-- AYETLER LİSTESİ -->
+            <div id="versesContainer" class="space-y-4"></div>
+        </section>
+    </main>
+
+    <!-- AYARLAR PENCERESİ (MODAL) -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div id="settingsModalCard" class="app-card w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-6 shadow-2xl">
+            <div class="flex items-center justify-between border-b-2 pb-3" style="border-color: var(--border-color);">
+                <h2 class="text-2xl font-extrabold flex items-center gap-2">
+                    <i data-lucide="settings" class="w-6 h-6" style="color: var(--accent);"></i>
+                    Ayarlar
+                </h2>
+                <button type="button" id="closeSettingsIconBtn" class="app-btn-secondary p-2" aria-label="Kapat">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- 1. Ekran Rengi (Tema) -->
+            <div class="space-y-2.5">
+                <div class="text-lg font-bold">Ekran Rengi (Tema)</div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" data-theme-choice="gece" class="theme-btn p-3.5 rounded-xl border-2 font-bold text-base flex items-center justify-center gap-2 bg-black text-white border-gray-500">
+                        Gece (Siyah)
+                    </button>
+                    <button type="button" data-theme-choice="gunduz" class="theme-btn p-3.5 rounded-xl border-2 font-bold text-base flex items-center justify-center gap-2 bg-white text-slate-900 border-slate-400">
+                        Gündüz (Beyaz)
+                    </button>
+                    <button type="button" data-theme-choice="huzur" class="theme-btn p-3.5 rounded-xl border-2 font-bold text-base flex items-center justify-center gap-2 text-[#3e2723] border-[#a1887f]" style="background-color: #f7f1e3;">
+                        Huzur (Krem)
+                    </button>
+                    <button type="button" data-theme-choice="zumrut" class="theme-btn p-3.5 rounded-xl border-2 font-bold text-base flex items-center justify-center gap-2 text-[#fef9ef] border-[#e9c46a]" style="background-color: #062118;">
+                        Zümrüt (Yeşil)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Görünüm Modu -->
+            <div class="space-y-2.5">
+                <div class="text-lg font-bold">Görünüm Modu</div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="btnModeMealOnly" class="app-btn-secondary p-3.5 text-base font-bold">
+                        Sadece Meal
+                    </button>
+                    <button type="button" id="btnModeBoth" class="app-btn-primary p-3.5 text-base font-bold">
+                        Arapça + Meal
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. Yazı Boyutu -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-lg font-bold">Yazı Boyutu</span>
+                    <span id="fontSizeLabel" class="font-bold px-3 py-1 rounded-lg" style="background-color: var(--bg-elevated);">28 px</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="btnFontMinus" class="app-btn-secondary p-4 text-xl font-extrabold">
+                        A- Küçült
+                    </button>
+                    <button type="button" id="btnFontPlus" class="app-btn-primary p-4 text-xl font-extrabold">
+                        A+ Büyüt
+                    </button>
+                </div>
+                <p class="text-sm" style="color: var(--text-muted);">
+                    İsterseniz iki parmağınızla da ekranı yakınlaştırıp büyütebilirsiniz.
+                </p>
+            </div>
+
+            <!-- 4. Meal Seçimi (13 Seçenek) -->
+            <div class="space-y-2.5">
+                <label for="mealSelectSettings" class="block text-lg font-bold">Meal Seçimi (13 Seçenek)</label>
+                <select id="mealSelectSettings"
+                    class="w-full p-4 rounded-xl border-2 text-lg font-bold cursor-pointer focus:outline-none"
+                    style="background-color: var(--bg-main); color: var(--text-main); border-color: var(--accent);">
+                </select>
+            </div>
+
+            <button type="button" id="closeSettingsBtn" class="app-btn-primary w-full p-4 text-xl">
+                Kapat
+            </button>
+        </div>
+    </div>
+
+    <!-- ALT SABİT SEÇİLİ AYETLERİ KOPYALA / PAYLAŞ ÇUBUĞU -->
+    <div id="selectionBar" class="hidden fixed bottom-0 left-0 right-0 z-40 p-3 border-t-4 shadow-2xl" style="background-color: var(--bg-elevated); border-color: var(--accent);">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div id="selectionCountText" class="text-lg font-extrabold">
+                0 ayet seçildi
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 w-full sm:w-auto">
+                <button type="button" id="btnCopySelected" class="app-btn-primary px-4 py-3 text-base sm:text-lg flex items-center gap-2 flex-1 sm:flex-none justify-center">
+                    <i data-lucide="copy" class="w-5 h-5"></i>
+                    Kopyala
+                </button>
+                <button type="button" id="btnShareSelected" class="px-4 py-3 rounded-xl font-bold text-base sm:text-lg flex items-center gap-2 flex-1 sm:flex-none justify-center bg-emerald-600 text-white hover:bg-emerald-500">
+                    <i data-lucide="share-2" class="w-5 h-5"></i>
+                    Paylaş
+                </button>
+                <button type="button" id="btnClearSelected" class="app-btn-secondary px-4 py-3 text-base flex items-center gap-1 justify-center">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                    İptal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALT SABİT SESLİ OKUMA ÇUBUĞU (Okurken / Duraklatıldığında Her An Erişilebilir) -->
+    <div id="floatingAudioBar" class="hidden fixed bottom-0 left-0 right-0 z-50 p-3 border-t-4 shadow-2xl" style="background-color: var(--bg-elevated); border-color: #ef4444;">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5">
+            <div id="floatingAudioText" class="text-lg sm:text-xl font-extrabold flex items-center gap-2">
+                <i data-lucide="volume-2" class="w-6 h-6" style="color: var(--accent);"></i>
+                <span>Okunuyor: 1. Ayet</span>
+            </div>
+            <div class="flex items-center justify-center gap-2.5 w-full sm:w-auto">
+                <button type="button" id="btnFloatingPauseResume" class="app-btn-secondary px-5 py-3.5 text-base sm:text-lg font-extrabold flex items-center justify-center gap-2 flex-1 sm:flex-none cursor-pointer">
+                    <i data-lucide="pause" class="w-5 h-5"></i>
+                    <span>Duraklat</span>
+                </button>
+                <button type="button" id="btnFloatingStop" class="px-6 py-3.5 rounded-xl font-extrabold text-base sm:text-lg flex items-center justify-center gap-2 flex-1 sm:flex-none bg-red-600 hover:bg-red-500 text-white shadow-lg active:scale-[0.97] transition-transform cursor-pointer">
+                    <i data-lucide="square" class="w-5 h-5"></i>
+                    <span>Durdur</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim (Toast) Kutusu -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-2xl shadow-2xl font-bold text-lg pointer-events-none opacity-0 -translate-y-4" style="background-color: var(--accent); color: var(--accent-text);">
+        Bildirim
+    </div>
+
+    <script>
+        // --- 1. VERİ SETLERİ ---
+        const MEALS = [
+            { id: 'fizilal', name: '1. Fi Zilal-il Kuran (Seyyid Kutub)' },
+            { id: 'esed', name: '2. Muhammed Esed' },
+            { id: 'okuyan', name: '3. Mehmet Okuyan' },
+            { id: 'elmalili', name: '4. Elmalılı Hamdi Yazır' },
+            { id: 'diyanet', name: '5. Diyanet İşleri Meali' },
+            { id: 'islamoglu', name: '6. Mustafa İslamoğlu' },
+            { id: 'bulac', name: '7. Ali Bulaç' },
+            { id: 'yildirim', name: '8. Suat Yıldırım' },
+            { id: 'hayrat', name: '9. Hayrat Neşriyat' },
+            { id: 'ozturk', name: '10. Yaşar Nuri Öztürk' },
+            { id: 'ates', name: '11. Süleyman Ateş' },
+            { id: 'bilmen', name: '12. Ömer Nasuhi Bilmen' },
+            { id: 'cantay', name: '13. Hasan Basri Çantay' }
+        ];
+
+        const QUOTES = [
+            { text: "Sabır, kurtuluşun anahtarıdır.", author: "Mevlana Celaleddin Rumi" },
+            { text: "Gelin tanış olalım, işi kolay kılalım; sevelim sevilelim, dünya kimseye kalmaz.", author: "Yunus Emre" },
+            { text: "İnsanın gerçek güzelliği, kalbinin temizliğinde ve dilinin tatlılığındadır.", author: "Hz. Ali (r.a.)" },
+            { text: "Gönül alıcı bir söz, bahar yağmuru gibi kalplere ferahlık verir.", author: "İmam Gazali" },
+            { text: "Her zorlukla beraber elbette bir kolaylık vardır.", author: "İnşirah Suresi, 5-6" },
+            { text: "Kalpler ancak Allah'ı anmakla huzur bulur.", author: "Ra'd Suresi, 28" },
+            { text: "Dünyada en büyük zenginlik, gönül zenginliğidir.", author: "Hz. Muhammed (s.a.v.)" }
+        ];
+
+        // Çevrimdışı yedek sureler (İnternet yoksa anında açılır)
+        const OFFLINE_SURAHS = {
+            1: [
+                { no: 1, ar: "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحٖيمِ", base: "Rahmân ve Rahîm olan Allah'ın adıyla.", alts: { fizilal: "Rahmân ve Rahîm olan Allah'ın adı ile başlarım.", esed: "Rahman, Rahim Allah'ın adıyla.", okuyan: "Rahmân (ve) Rahîm Allah'ın adıyla." } },
+                { no: 2, ar: "اَلْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمٖينَۙ", base: "Hamd, âlemlerin Rabbi olan Allah'a mahsustur.", alts: { esed: "Hamd'in tümü, bütün alemlerin Rabbi olan Allah'a mahsustur." } },
+                { no: 3, ar: "اَلرَّحْمٰنِ الرَّحٖيمِۙ", base: "O, Rahmân'dır, Rahîm'dir." },
+                { no: 4, ar: "مَالِكِ يَوْمِ الدّٖينِۜ", base: "O, din (hesap ve ceza) gününün sahibidir." },
+                { no: 5, ar: "اِيَّاكَ نَعْبُدُ وَاِيَّاكَ نَسْتَعٖينُۜ", base: "Yalnız sana ibadet eder, yalnız senden yardım dileriz." },
+                { no: 6, ar: "اِهْدِنَا الصِّرَاطَ الْمُسْتَقٖيمَۙ", base: "Bizi dosdoğru yola ilet." },
+                { no: 7, ar: "صِرَاطَ الَّذٖينَ اَنْعَمْتَ عَلَيْهِمْۙ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّٓالّٖينَ", base: "Kendilerine nimet verdiklerinin yoluna; gazaba uğrayanların ve sapmışların yoluna değil." }
+            ],
+            94: [
+                { no: 1, ar: "اَلَمْ نَشْرَحْ لَكَ صَدْرَكَۙ", base: "Biz senin göğsünü açıp genişletmedik mi?" },
+                { no: 2, ar: "وَوَضَعْنَا عَنْكَ وِزْرَكَۙ", base: "Ve üzerinden yükünü indirmedik mi?" },
+                { no: 3, ar: "اَلَّذٖٓي اَنْقَضَ ظَهْرَكَۙ", base: "O yük ki senin belini bükmüştü." },
+                { no: 4, ar: "وَرَفَعْنَا لَكَ ذِكْرَكَۜ", base: "Senin şanını ve adını yüceltmedik mi?" },
+                { no: 5, ar: "فَاِنَّ مَعَ الْعُسْرِ يُسْرًاۙ", base: "Elbette zorlukla beraber bir kolaylık vardır." },
+                { no: 6, ar: "اِنَّ مَعَ الْعُسْرِ يُسْرًاۜ", base: "Evet, gerçekten zorlukla beraber bir kolaylık vardır." },
+                { no: 7, ar: "فَاِذَا فَرَغْتَ فَانْصَبْۙ", base: "Öyleyse bir işi bitirince hemen diğerine koyul." },
+                { no: 8, ar: "وَاِلٰى رَبِّكَ فَارْغَبْ", base: "Ve yalnız Rabbine yönel." }
+            ],
+            103: [
+                { no: 1, ar: "وَالْعَصْرِۙ", base: "Asra (zamana) andolsun ki," },
+                { no: 2, ar: "اِنَّ الْاِنْسَانَ لَفٖي خُسْرٍۙ", base: "İnsan gerçekten ziyan (kayıp) içindedir." },
+                { no: 3, ar: "اِلَّا الَّذٖينَ اٰمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ", base: "Ancak iman edenler, salih amel işleyenler, birbirlerine hakkı tavsiye edenler ve birbirlerine sabrı tavsiye edenler müstesna." }
+            ],
+            108: [
+                { no: 1, ar: "اِنَّٓا اَعْطَيْنَاكَ الْكَوْثَرَۜ", base: "Şüphesiz biz sana Kevser'i (bol nimet ve bereketi) verdik." },
+                { no: 2, ar: "فَصَلِّ لِرَبِّكَ وَانْحَرْۜ", base: "Öyleyse Rabbin için namaz kıl ve kurban kes." },
+                { no: 3, ar: "اِنَّ شَانِئَكَ هُوَ الْاَبْتَرُ", base: "Doğrusu sana kin besleyen asıl soyu kesik olanın ta kendisidir." }
+            ],
+            112: [
+                { no: 1, ar: "قُلْ هُوَ اللّٰهُ اَحَدٌۚ", base: "De ki: O, Allah'tır, bir tektir." },
+                { no: 2, ar: "اَللّٰهُ الصَّمَدُۚ", base: "Allah Samed'dir (her şey O'na muhtaç, O hiçbir şeye muhtaç değildir)." },
+                { no: 3, ar: "لَمْ يَلِدْ وَلَمْ يُولَدْۙ", base: "O doğurmamış ve doğurulmamıştır." },
+                { no: 4, ar: "وَلَمْ يَكُنْ لَهُ كُفُوًا اَحَدٌ", base: "Hiçbir şey O'na denk ve benzer değildir." }
+            ],
+            113: [
+                { no: 1, ar: "قُلْ اَعُوذُ بِرَبِّ الْفَلَقِۙ", base: "De ki: Yarattıklarının şerrinden sabahın Rabbine sığınırım." },
+                { no: 2, ar: "مِنْ شَرِّ مَا خَلَقَۙ", base: "Yarattığı şeylerin şerrinden," },
+                { no: 3, ar: "وَمِنْ شَرِّ غَاسِقٍ اِذَا وَقَبَۙ", base: "Karanlığı çöktüğü zaman gecenin şerrinden," },
+                { no: 4, ar: "وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِۙ", base: "Düğümlere üfleyenlerin (büyücülerin) şerrinden," },
+                { no: 5, ar: "وَمِنْ شَرِّ حَاسِدٍ اِذَا حَسَدَ", base: "Ve haset ettiği zaman hasetçinin şerrinden (Allah'a sığınırım)." }
+            ],
+            114: [
+                { no: 1, ar: "قُلْ اَعُوذُ بِرَبِّ النَّاسِۙ", base: "De ki: İnsanların Rabbine sığınırım." },
+                { no: 2, ar: "مَلِكِ النَّاسِۙ", base: "İnsanların hükümdarına," },
+                { no: 3, ar: "اِلٰهِ النَّاسِۙ", base: "İnsanların ilahına," },
+                { no: 4, ar: "مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِۙ", base: "Sinsi vesvesecinin şerrinden," },
+                { no: 5, ar: "اَلَّذٖي يُوَسْوِسُ فٖي صُدُورِ النَّاسِۙ", base: "O ki insanların göğüslerine vesvese verir," },
+                { no: 6, ar: "مِنَ الْجِنَّةِ وَالنَّاسِ", base: "Gerek cinlerden gerek insanlardan olsun (hepsinin şerrinden Allah'a sığınırım)." }
+            ]
+        };
+
+        // Kur'an-ı Kerim'in tüm 114 suresi
+        const ALL_SURAHS = [
+            { id: 1, name: "Fatiha", ar: "الفاتحة", count: 7 },
+            { id: 2, name: "Bakara", ar: "البقرة", count: 286 },
+            { id: 3, name: "Âl-i İmrân", ar: "آل عمران", count: 200 },
+            { id: 4, name: "Nisâ", ar: "النساء", count: 176 },
+            { id: 5, name: "Mâide", ar: "المائدة", count: 120 },
+            { id: 6, name: "En'âm", ar: "الأنعام", count: 165 },
+            { id: 7, name: "A'râf", ar: "الأعراف", count: 206 },
+            { id: 8, name: "Enfâl", ar: "الأنفال", count: 75 },
+            { id: 9, name: "Tevbe", ar: "التوبة", count: 129 },
+            { id: 10, name: "Yûnus", ar: "يونس", count: 109 },
+            { id: 11, name: "Hûd", ar: "هود", count: 123 },
+            { id: 12, name: "Yûsuf", ar: "يوسف", count: 111 },
+            { id: 13, name: "Ra'd", ar: "الرعد", count: 43 },
+            { id: 14, name: "İbrâhîm", ar: "إبراهيم", count: 52 },
+            { id: 15, name: "Hicr", ar: "الحجر", count: 99 },
+            { id: 16, name: "Nahl", ar: "النحل", count: 128 },
+            { id: 17, name: "İsrâ", ar: "الإسراء", count: 111 },
+            { id: 18, name: "Kehf", ar: "الكهف", count: 110 },
+            { id: 19, name: "Meryem", ar: "مريم", count: 98 },
+            { id: 20, name: "Tâhâ", ar: "طه", count: 135 },
+            { id: 21, name: "Enbiyâ", ar: "الأنبياء", count: 112 },
+            { id: 22, name: "Hac", ar: "الحج", count: 78 },
+            { id: 23, name: "Mü'minûn", ar: "المؤمنون", count: 118 },
+            { id: 24, name: "Nûr", ar: "النور", count: 64 },
+            { id: 25, name: "Furkân", ar: "الفرقان", count: 77 },
+            { id: 26, name: "Şuarâ", ar: "الشعراء", count: 227 },
+            { id: 27, name: "Neml", ar: "النمل", count: 93 },
+            { id: 28, name: "Kasas", ar: "القصص", count: 88 },
+            { id: 29, name: "Ankebût", ar: "العنكبوت", count: 69 },
+            { id: 30, name: "Rûm", ar: "الروم", count: 60 },
+            { id: 31, name: "Lokmân", ar: "لقمان", count: 34 },
+            { id: 32, name: "Secde", ar: "السجدة", count: 30 },
+            { id: 33, name: "Ahzâb", ar: "الأحزاب", count: 73 },
+            { id: 34, name: "Sebe'", ar: "سبإ", count: 54 },
+            { id: 35, name: "Fâtır", ar: "فاطر", count: 45 },
+            { id: 36, name: "Yâsîn", ar: "يس", count: 83 },
+            { id: 37, name: "Sâffât", ar: "الصافات", count: 182 },
+            { id: 38, name: "Sâd", ar: "ص", count: 88 },
+            { id: 39, name: "Zümer", ar: "الزمر", count: 75 },
+            { id: 40, name: "Mü'min (Gâfir)", ar: "غافر", count: 85 },
+            { id: 41, name: "Fussilet", ar: "فصلت", count: 54 },
+            { id: 42, name: "Şûrâ", ar: "الشورى", count: 53 },
+            { id: 43, name: "Zuhruf", ar: "الزخرف", count: 89 },
+            { id: 44, name: "Duhân", ar: "الدخان", count: 59 },
+            { id: 45, name: "Câsiye", ar: "الجاثية", count: 37 },
+            { id: 46, name: "Ahkâf", ar: "الأحقاف", count: 35 },
+            { id: 47, name: "Muhammed", ar: "محمد", count: 38 },
+            { id: 48, name: "Fetih", ar: "الفتح", count: 29 },
+            { id: 49, name: "Hucurât", ar: "الحجرات", count: 18 },
+            { id: 50, name: "Kâf", ar: "ق", count: 45 },
+            { id: 51, name: "Zâriyât", ar: "الذاريات", count: 60 },
+            { id: 52, name: "Tûr", ar: "الطور", count: 49 },
+            { id: 53, name: "Necm", ar: "النجم", count: 62 },
+            { id: 54, name: "Kamer", ar: "القمر", count: 55 },
+            { id: 55, name: "Rahmân", ar: "الرحمن", count: 78 },
+            { id: 56, name: "Vâkıa", ar: "الواقعة", count: 96 },
+            { id: 57, name: "Hadîd", ar: "الحديد", count: 29 },
+            { id: 58, name: "Mücâdele", ar: "المجادلة", count: 22 },
+            { id: 59, name: "Haşr", ar: "الحشر", count: 24 },
+            { id: 60, name: "Mümtehine", ar: "الممتحنة", count: 13 },
+            { id: 61, name: "Saf", ar: "الصف", count: 14 },
+            { id: 62, name: "Cuma", ar: "الجمعة", count: 11 },
+            { id: 63, name: "Münâfikûn", ar: "المنافقون", count: 11 },
+            { id: 64, name: "Tegâbün", ar: "التغابن", count: 18 },
+            { id: 65, name: "Talâk", ar: "الطلاق", count: 12 },
+            { id: 66, name: "Tahrîm", ar: "التحريم", count: 12 },
+            { id: 67, name: "Mülk", ar: "الملك", count: 30 },
+            { id: 68, name: "Kalem", ar: "القلم", count: 52 },
+            { id: 69, name: "Hâkka", ar: "الحاقة", count: 52 },
+            { id: 70, name: "Meâric", ar: "المعارج", count: 44 },
+            { id: 71, name: "Nûh", ar: "نوح", count: 28 },
+            { id: 72, name: "Cin", ar: "الجن", count: 28 },
+            { id: 73, name: "Müzzemmil", ar: "المزمل", count: 20 },
+            { id: 74, name: "Müddessir", ar: "المدثر", count: 56 },
+            { id: 75, name: "Kıyâme", ar: "القيامة", count: 40 },
+            { id: 76, name: "İnsân", ar: "الإنسان", count: 31 },
+            { id: 77, name: "Mürselât", ar: "المرسلات", count: 50 },
+            { id: 78, name: "Nebe'", ar: "النبإ", count: 40 },
+            { id: 79, name: "Nâziât", ar: "النازعات", count: 46 },
+            { id: 80, name: "Abese", ar: "عبس", count: 42 },
+            { id: 81, name: "Tekvîr", ar: "التكوير", count: 29 },
+            { id: 82, name: "İnfitâr", ar: "الإنفطار", count: 19 },
+            { id: 83, name: "Mutaffifîn", ar: "المطففين", count: 36 },
+            { id: 84, name: "İnşikâk", ar: "الإنشقاق", count: 25 },
+            { id: 85, name: "Bürûc", ar: "البروج", count: 22 },
+            { id: 86, name: "Târık", ar: "الطارق", count: 17 },
+            { id: 87, name: "A'lâ", ar: "الأعلى", count: 19 },
+            { id: 88, name: "Gâşiye", ar: "الغاشية", count: 26 },
+            { id: 89, name: "Fecr", ar: "الفجر", count: 30 },
+            { id: 90, name: "Beled", ar: "البلد", count: 20 },
+            { id: 91, name: "Şems", ar: "الشمس", count: 15 },
+            { id: 92, name: "Leyl", ar: "الليل", count: 21 },
+            { id: 93, name: "Duhâ", ar: "الضحى", count: 11 },
+            { id: 94, name: "İnşirâh", ar: "الشرح", count: 8 },
+            { id: 95, name: "Tîn", ar: "التين", count: 8 },
+            { id: 96, name: "Alak", ar: "العلق", count: 19 },
+            { id: 97, name: "Kadir", ar: "القدر", count: 5 },
+            { id: 98, name: "Beyyine", ar: "البينة", count: 8 },
+            { id: 99, name: "Zilzâl", ar: "الزلزلة", count: 8 },
+            { id: 100, name: "Âdiyât", ar: "العاديات", count: 11 },
+            { id: 101, name: "Kâria", ar: "القارعة", count: 11 },
+            { id: 102, name: "Tekâsür", ar: "التكاثر", count: 8 },
+            { id: 103, name: "Asr", ar: "العصر", count: 3 },
+            { id: 104, name: "Hümeze", ar: "الهمزة", count: 9 },
+            { id: 105, name: "Fîl", ar: "الفيل", count: 5 },
+            { id: 106, name: "Kureyş", ar: "قريش", count: 4 },
+            { id: 107, name: "Mâûn", ar: "الماعون", count: 7 },
+            { id: 108, name: "Kevser", ar: "الكوثر", count: 3 },
+            { id: 109, name: "Kâfirûn", ar: "الكافرون", count: 6 },
+            { id: 110, name: "Nasr", ar: "النصر", count: 3 },
+            { id: 111, name: "Tebbet", ar: "المسد", count: 5 },
+            { id: 112, name: "İhlâs", ar: "الإخلاص", count: 4 },
+            { id: 113, name: "Felak", ar: "الفلق", count: 5 },
+            { id: 114, name: "Nâs", ar: "الناس", count: 6 }
+        ];
+
+        const surahCache = {};
+
+        // --- 2. UYGULAMA DURUMU ---
+        const state = {
+            theme: 'gece',
+            fontSize: 28,
+            showArabic: true,
+            selectedMeal: 'diyanet',
+            currentSurahId: null,
+            currentSurahData: null,
+            quoteIndex: 0,
+            calcInput: '',
+            selectedVerses: new Set(),
+            isPlaying: false,
+            isPaused: false,
+            readingIndex: -1
+        };
+
+        // --- 3. BAŞLATMA VE OLAY BAĞLANTILARI ---
+        window.addEventListener('DOMContentLoaded', () => {
+            populateMealSelects();
+            updateQuote();
+            updateHomeMealInfo();
+            renderSurahGrid(ALL_SURAHS);
+            bindEvents();
+            if (window.lucide) lucide.createIcons();
+        });
+
+        function bindEvents() {
+            // Navigasyon
+            document.getElementById('headerHomeBtn').addEventListener('click', goHome);
+            document.getElementById('backToHomeBtn').addEventListener('click', goHome);
+            document.getElementById('openSurahListBtn').addEventListener('click', openSurahListView);
+            document.getElementById('backToSurahsBtn').addEventListener('click', openSurahListView);
+
+            // Özlü Söz
+            document.getElementById('nextQuoteBtn').addEventListener('click', nextQuote);
+
+            // Meal Dropdown senkronizasyonu
+            document.getElementById('mealSelectHome').addEventListener('change', (e) => changeMeal(e.target.value));
+            document.getElementById('mealSelectSettings').addEventListener('change', (e) => changeMeal(e.target.value));
+
+            // Sure Arama
+            document.getElementById('surahSearchInput').addEventListener('input', filterSurahs);
+
+            // Ayarlar Modalı
+            document.getElementById('headerSettingsBtn').addEventListener('click', openSettings);
+            document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+            document.getElementById('closeSettingsIconBtn').addEventListener('click', closeSettings);
+            document.getElementById('settingsModal').addEventListener('click', (e) => {
+                if (e.target.id === 'settingsModal') closeSettings();
+            });
+
+            // Temalar
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => setTheme(btn.getAttribute('data-theme-choice')));
+            });
+
+            // Görünüm Modu
+            document.getElementById('btnModeMealOnly').addEventListener('click', () => setArabicMode(false));
+            document.getElementById('btnModeBoth').addEventListener('click', () => setArabicMode(true));
+
+            // Yazı Boyutu
+            document.getElementById('btnFontMinus').addEventListener('click', () => changeFontSize(-2));
+            document.getElementById('btnFontPlus').addEventListener('click', () => changeFontSize(2));
+
+            // Sesli Okuma Kontrolleri
+            document.getElementById('btnAudioPlay').addEventListener('click', playSequence);
+            document.getElementById('btnAudioPause').addEventListener('click', pauseAudio);
+            document.getElementById('btnAudioResume').addEventListener('click', resumeAudio);
+            document.getElementById('btnAudioStop').addEventListener('click', stopAudio);
+            document.getElementById('btnFloatingPauseResume').addEventListener('click', togglePauseResumeAudio);
+            document.getElementById('btnFloatingStop').addEventListener('click', stopAudio);
+
+            // Hesap Makinesi (Numpad) Kontrolleri
+            document.querySelectorAll('.numpad-digit').forEach(btn => {
+                btn.addEventListener('click', () => calcPress(btn.getAttribute('data-digit')));
+            });
+            document.getElementById('numpadClearBtn').addEventListener('click', calcClear);
+            document.getElementById('numpadBackBtn').addEventListener('click', calcBackspace);
+            document.getElementById('numpadGoBtn').addEventListener('click', jumpToSelectedAyah);
+
+            // Çoklu Ayet Seçim Çubuğu
+            document.getElementById('btnCopySelected').addEventListener('click', copySelectedVerses);
+            document.getElementById('btnShareSelected').addEventListener('click', shareSelectedVerses);
+            document.getElementById('btnClearSelected').addEventListener('click', clearSelection);
+        }
+
+        // --- 4. YARDIMCI FONKSİYONLAR ---
+        function populateMealSelects() {
+            const optionsHtml = MEALS.map(m =>
+                `<option value="${m.id}" ${m.id === state.selectedMeal ? 'selected' : ''}>${m.name}</option>`
+            ).join('');
+            document.getElementById('mealSelectHome').innerHTML = optionsHtml;
+            document.getElementById('mealSelectSettings').innerHTML = optionsHtml;
+        }
+
+        function getMealText(verse, mealId) {
+            return (verse.alts && verse.alts[mealId]) ? verse.alts[mealId] : verse.base;
+        }
+
+        function getMealName(mealId) {
+            const found = MEALS.find(m => m.id === mealId);
+            return found ? found.name.replace(/^\d+\.\s*/, '') : 'Diyanet İşleri Meali';
+        }
+
+        function getCurrentSurahObj() {
+            return state.currentSurahData || (state.currentSurahId ? surahCache[state.currentSurahId] : null);
+        }
+
+        function updateHomeMealInfo() {
+            const infoEl = document.getElementById('homeMealInfo');
+            if (infoEl) infoEl.textContent = `Seçili Meal: ${getMealName(state.selectedMeal)}`;
+            updateYoutubeLinks();
+        }
+
+        function updateYoutubeLinks() {
+            const homeBtn = document.getElementById('homeYoutubeBtn');
+            if (homeBtn) {
+                homeBtn.href = `https://www.youtube.com/results?search_query=${encodeURIComponent('Kuranı Kerim meal')}`;
+            }
+            const readerBtn = document.getElementById('readerYoutubeBtn');
+            if (readerBtn && state.currentSurahId) {
+                const meta = ALL_SURAHS.find(s => s.id === state.currentSurahId);
+                if (meta) {
+                    readerBtn.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(meta.name + ' meal')}`;
+                }
+            }
+        }
+
+        // --- 5. EKRAN GEÇİŞLERİ ---
+        function hideAllViews() {
+            document.getElementById('homeView').classList.add('hidden');
+            document.getElementById('surahListView').classList.add('hidden');
+            document.getElementById('readerView').classList.add('hidden');
+        }
+
+        function goHome() {
+            stopAudio();
+            clearSelection();
+            hideAllViews();
+            document.getElementById('homeView').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openSurahListView() {
+            stopAudio();
+            clearSelection();
+            hideAllViews();
+            document.getElementById('surahListView').classList.remove('hidden');
+            document.getElementById('surahSearchInput').value = '';
+            renderSurahGrid(ALL_SURAHS);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- 6. SURE LİSTESİ & ARAMA ---
+        function renderSurahGrid(list) {
+            const grid = document.getElementById('surahGrid');
+            if (!list.length) {
+                grid.innerHTML = `<div class="app-card p-6 text-center text-lg col-span-full" style="color: var(--text-muted);">Aradığınız sure bulunamadı.</div>`;
+                return;
+            }
+            grid.innerHTML = list.map(s => `
+                <button type="button" data-surah-id="${s.id}" class="surah-item-btn app-card p-4 text-left active:scale-[0.98] flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-11 h-11 rounded-xl flex items-center justify-center font-extrabold text-lg shrink-0"
+                            style="background-color: var(--accent); color: var(--accent-text);">
+                            ${s.id}
+                        </span>
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-xl truncate">${s.name}</div>
+                            <div class="text-sm font-medium" style="color: var(--text-muted);">${s.count} Ayet</div>
+                        </div>
+                    </div>
+                    <span class="arabic-text text-2xl shrink-0" style="color: var(--accent);">${s.ar}</span>
+                </button>
+            `).join('');
+
+            grid.querySelectorAll('.surah-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = parseInt(btn.getAttribute('data-surah-id'), 10);
+                    openSurah(id);
+                });
+            });
+        }
+
+        function filterSurahs() {
+            const q = document.getElementById('surahSearchInput').value.trim().toLocaleLowerCase('tr-TR');
+            if (!q) {
+                renderSurahGrid(ALL_SURAHS);
+                return;
+            }
+            const filtered = ALL_SURAHS.filter(s =>
+                s.name.toLocaleLowerCase('tr-TR').includes(q) ||
+                String(s.id) === q ||
+                String(s.id).includes(q)
+            );
+            renderSurahGrid(filtered);
+        }
+
+        // --- 7. SURE AÇMA VE VERİ ÇEKME (API + ÇEVRİMDIŞI YEDEK) ---
+        async function openSurah(surahId) {
+            const meta = ALL_SURAHS.find(s => s.id === surahId);
+            if (!meta) return;
+
+            stopAudio();
+            clearSelection();
+            state.currentSurahId = surahId;
+
+            hideAllViews();
+            document.getElementById('readerView').classList.remove('hidden');
+
+            document.getElementById('readerSurahTitle').textContent = `${meta.id}. ${meta.name} Suresi`;
+            document.getElementById('readerSurahSubtitle').textContent = `${meta.count} Ayet • ${getMealName(state.selectedMeal)}`;
+            updateYoutubeLinks();
+            calcClear();
+            hideInlineAyahMsg();
+
+            if (surahCache[surahId]) {
+                state.currentSurahData = surahCache[surahId];
+                updateAyahRangeHint(surahCache[surahId].verses);
+                renderVerses(surahCache[surahId]);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            const container = document.getElementById('versesContainer');
+            container.innerHTML = `
+                <div class="app-card p-8 text-center space-y-3">
+                    <div class="inline-block w-10 h-10 border-4 rounded-full animate-spin" style="border-color: var(--accent); border-top-color: transparent;"></div>
+                    <div class="text-xl font-bold">${meta.name} Suresi yükleniyor...</div>
+                    <div class="text-base" style="color: var(--text-muted);">Lütfen birkaç saniye bekleyin.</div>
+                </div>
+            `;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            try {
+                const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahId}/editions/quran-uthmani,tr.diyanet`);
+                if (!res.ok) throw new Error('API yanıt vermedi');
+                const json = await res.json();
+                if (!json || json.code !== 200 || !json.data || json.data.length < 2) {
+                    throw new Error('Geçersiz veri');
+                }
+                const arAyahs = json.data[0].ayahs;
+                const trAyahs = json.data[1].ayahs;
+                const offlineVerses = OFFLINE_SURAHS[surahId] || [];
+
+                const mergedVerses = trAyahs.map((trAyah, idx) => {
+                    const no = trAyah.numberInSurah;
+                    const arText = arAyahs[idx] ? arAyahs[idx].text : '';
+                    const offMatch = offlineVerses.find(ov => ov.no === no);
+                    return {
+                        no: no,
+                        ar: arText,
+                        base: trAyah.text,
+                        alts: offMatch && offMatch.alts ? offMatch.alts : undefined
+                    };
+                });
+
+                const surahObj = {
+                    id: meta.id,
+                    name: `${meta.name} Suresi`,
+                    verses: mergedVerses
+                };
+                surahCache[surahId] = surahObj;
+                if (state.currentSurahId === surahId) {
+                    state.currentSurahData = surahObj;
+                    updateAyahRangeHint(surahObj.verses);
+                    renderVerses(surahObj);
+                }
+            } catch (err) {
+                if (OFFLINE_SURAHS[surahId]) {
+                    const fallbackObj = {
+                        id: meta.id,
+                        name: `${meta.name} Suresi`,
+                        verses: OFFLINE_SURAHS[surahId]
+                    };
+                    surahCache[surahId] = fallbackObj;
+                    if (state.currentSurahId === surahId) {
+                        state.currentSurahData = fallbackObj;
+                        updateAyahRangeHint(fallbackObj.verses);
+                        renderVerses(fallbackObj);
+                        showToast('Çevrimdışı yedek metin açıldı.');
+                    }
+                } else {
+                    container.innerHTML = `
+                        <div class="app-card p-6 text-center space-y-4">
+                            <div class="text-xl font-bold text-red-400">Sure yüklenemedi</div>
+                            <div class="text-base" style="color: var(--text-muted);">Lütfen internet bağlantınızı kontrol edip tekrar deneyin.</div>
+                            <button type="button" id="retrySurahBtn" class="app-btn-primary px-6 py-3 text-lg">
+                                Tekrar Dene
+                            </button>
+                        </div>
+                    `;
+                    const retryBtn = document.getElementById('retrySurahBtn');
+                    if (retryBtn) retryBtn.addEventListener('click', () => openSurah(surahId));
+                }
+            }
+        }
+
+        function updateAyahRangeHint(verses) {
+            const hint = document.getElementById('ayahRangeHint');
+            if (hint && verses && verses.length) {
+                hint.textContent = `${verses[0].no}–${verses[verses.length - 1].no} arası`;
+            }
+        }
+
+        // --- 8. HESAP MAKİNESİ (NUMPAD) İLE AYETE GİT ---
+        function calcPress(digit) {
+            if (state.calcInput.length >= 3) return;
+            if (state.calcInput === '' && digit === '0') return;
+            state.calcInput += digit;
+            document.getElementById('ayahCalcDisplay').textContent = state.calcInput;
+            hideInlineAyahMsg();
+        }
+
+        function calcBackspace() {
+            state.calcInput = state.calcInput.slice(0, -1);
+            document.getElementById('ayahCalcDisplay').textContent = state.calcInput || '—';
+            hideInlineAyahMsg();
+        }
+
+        function calcClear() {
+            state.calcInput = '';
+            const display = document.getElementById('ayahCalcDisplay');
+            if (display) display.textContent = '—';
+            hideInlineAyahMsg();
+        }
+
+        function showInlineAyahMsg(msg) {
+            const el = document.getElementById('ayahInlineMsg');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function hideInlineAyahMsg() {
+            const el = document.getElementById('ayahInlineMsg');
+            if (!el) return;
+            el.classList.add('hidden');
+        }
+
+        function jumpToSelectedAyah() {
+            const surah = getCurrentSurahObj();
+            if (!surah) return;
+            const num = parseInt(state.calcInput, 10);
+            if (!num || isNaN(num)) {
+                showInlineAyahMsg('Lütfen önce bir ayet numarası yazın.');
+                return;
+            }
+            const target = document.getElementById(`verse-card-${num}`);
+            if (target) {
+                hideInlineAyahMsg();
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                target.classList.add('verse-reading');
+                setTimeout(() => target.classList.remove('verse-reading'), 2500);
+            } else {
+                const minNo = surah.verses[0].no;
+                const maxNo = surah.verses[surah.verses.length - 1].no;
+                showInlineAyahMsg(`Bu surede ${minNo} ile ${maxNo} arasında ayet var.`);
+            }
+        }
+
+        // --- 9. AYETLERİ ÇİZME VE ÇOKLU SEÇİM ---
+        function renderVerses(surah) {
+            const container = document.getElementById('versesContainer');
+            const mealName = getMealName(state.selectedMeal);
+
+            container.innerHTML = surah.verses.map((v, idx) => {
+                const isSelected = state.selectedVerses.has(v.no);
+                const mealText = getMealText(v, state.selectedMeal);
+
+                return `
+                <article id="verse-card-${v.no}" class="app-card p-5 space-y-4 ${isSelected ? 'verse-selected' : ''}">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2" style="border-color: var(--border-color);">
+                        <span class="px-3.5 py-1.5 rounded-xl font-extrabold text-lg" style="background-color: var(--accent); color: var(--accent-text);">
+                            ${v.no}. Ayet
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" data-read-idx="${idx}" class="btn-read-here app-btn-secondary px-3.5 py-2.5 text-sm sm:text-base flex items-center gap-1.5">
+                                <i data-lucide="volume-2" class="w-5 h-5"></i>
+                                <span>Oku</span>
+                            </button>
+                            <button type="button" data-verse="${v.no}" class="btn-select-verse px-4 py-2.5 rounded-xl border-2 font-bold text-sm sm:text-base flex items-center gap-1.5 transition-all"
+                                style="${isSelected ? 'background-color: #059669; color: #ffffff; border-color: #059669;' : 'background-color: var(--bg-elevated); color: var(--text-main); border-color: var(--border-color);'}">
+                                <i data-lucide="${isSelected ? 'check-square' : 'square'}" class="w-5 h-5"></i>
+                                <span>${isSelected ? 'Seçildi' : 'Seç'}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    ${state.showArabic ? `
+                        <div class="verse-arabic-text arabic-text pt-1" style="font-size: ${state.fontSize + 10}px;">
+                            ${v.ar}
+                        </div>
+                    ` : ''}
+
+                    <div class="verse-meal-text font-medium leading-relaxed" style="font-size: ${state.fontSize}px;">
+                        ${mealText}
+                    </div>
+
+                    <div class="text-sm font-semibold pt-1" style="color: var(--text-muted);">
+                        Kaynak: ${mealName}
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.btn-select-verse').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const ayahNo = parseInt(btn.getAttribute('data-verse'), 10);
+                    toggleSelectVerse(ayahNo);
+                });
+            });
+
+            container.querySelectorAll('.btn-read-here').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const idx = parseInt(btn.getAttribute('data-read-idx'), 10);
+                    playFromIndex(idx);
+                });
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleSelectVerse(ayahNo) {
+            if (state.selectedVerses.has(ayahNo)) {
+                state.selectedVerses.delete(ayahNo);
+            } else {
+                state.selectedVerses.add(ayahNo);
+            }
+
+            const card = document.getElementById(`verse-card-${ayahNo}`);
+            const btn = card ? card.querySelector('.btn-select-verse') : null;
+            const isSelected = state.selectedVerses.has(ayahNo);
+
+            if (card) card.classList.toggle('verse-selected', isSelected);
+            if (btn) {
+                btn.style.backgroundColor = isSelected ? '#059669' : 'var(--bg-elevated)';
+                btn.style.color = isSelected ? '#ffffff' : 'var(--text-main)';
+                btn.style.borderColor = isSelected ? '#059669' : 'var(--border-color)';
+                btn.innerHTML = `<i data-lucide="${isSelected ? 'check-square' : 'square'}" class="w-5 h-5"></i><span>${isSelected ? 'Seçildi' : 'Seç'}</span>`;
+                if (window.lucide) lucide.createIcons();
+            }
+
+            updateSelectionBar();
+        }
+
+        function clearSelection() {
+            state.selectedVerses.clear();
+            document.querySelectorAll('.verse-selected').forEach(el => el.classList.remove('verse-selected'));
+            document.querySelectorAll('.btn-select-verse').forEach(btn => {
+                btn.style.backgroundColor = 'var(--bg-elevated)';
+                btn.style.color = 'var(--text-main)';
+                btn.style.borderColor = 'var(--border-color)';
+                btn.innerHTML = `<i data-lucide="square" class="w-5 h-5"></i><span>Seç</span>`;
+            });
+            if (window.lucide) lucide.createIcons();
+            updateSelectionBar();
+        }
+
+        function updateSelectionBar() {
+            const bar = document.getElementById('selectionBar');
+            const count = state.selectedVerses.size;
+            if (count > 0) {
+                bar.classList.remove('hidden');
+                document.getElementById('selectionCountText').textContent = `${count} ayet seçildi`;
+            } else {
+                bar.classList.add('hidden');
+            }
+            updateFloatingBarPositions();
+        }
+
+        function updateFloatingBarPositions() {
+            const audioBar = document.getElementById('floatingAudioBar');
+            const selBar = document.getElementById('selectionBar');
+            if (!audioBar || !selBar) return;
+
+            const audioVisible = !audioBar.classList.contains('hidden');
+            const selVisible = !selBar.classList.contains('hidden');
+
+            if (audioVisible && selVisible) {
+                // İki çubuk da açıksa seçim çubuğunu ses çubuğunun üstüne al
+                const audioHeight = audioBar.offsetHeight || 88;
+                selBar.style.bottom = `${audioHeight}px`;
+            } else {
+                selBar.style.bottom = '0px';
+            }
+        }
+
+        // --- 10. SESLİ OKUMA ---
+        function playSequence() {
+            playFromIndex(0);
+        }
+
+        function playFromIndex(startIdx) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Bu tarayıcı sesli okumayı desteklemiyor.');
+                return;
+            }
+            stopAudio();
+            const surah = getCurrentSurahObj();
+            if (!surah) return;
+
+            state.isPlaying = true;
+            state.isPaused = false;
+            state.readingIndex = startIdx;
+            readCurrentIndex(surah);
+        }
+
+        function readCurrentIndex(surah) {
+            if (!state.isPlaying || state.readingIndex >= surah.verses.length) {
+                stopAudio();
+                document.getElementById('audioStatus').textContent = 'Tamamlandı';
+                return;
+            }
+
+            document.querySelectorAll('.verse-reading').forEach(el => el.classList.remove('verse-reading'));
+
+            const v = surah.verses[state.readingIndex];
+            const card = document.getElementById(`verse-card-${v.no}`);
+            if (card) {
+                card.classList.add('verse-reading');
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            document.getElementById('audioStatus').textContent = `${v.no}. ayet okunuyor...`;
+            updateFloatingAudioBar(true, false, v.no);
+
+            const utterance = new SpeechSynthesisUtterance(`${v.no}. ayet. ${getMealText(v, state.selectedMeal)}`);
+            utterance.lang = 'tr-TR';
+            utterance.rate = 0.88;
+
+            utterance.onend = () => {
+                if (state.isPlaying && !state.isPaused) {
+                    state.readingIndex++;
+                    readCurrentIndex(surah);
+                }
+            };
+
+            utterance.onerror = () => {
+                stopAudio();
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function updateFloatingAudioBar(show, paused, ayahNo) {
+            const bar = document.getElementById('floatingAudioBar');
+            const textEl = document.getElementById('floatingAudioText');
+            const toggleBtn = document.getElementById('btnFloatingPauseResume');
+            const mainStopBtn = document.getElementById('btnAudioStop');
+
+            if (mainStopBtn) {
+                mainStopBtn.disabled = false;
+                mainStopBtn.style.pointerEvents = 'auto';
+            }
+
+            if (!bar) return;
+            if (!show) {
+                bar.classList.add('hidden');
+                updateFloatingBarPositions();
+                return;
+            }
+
+            bar.classList.remove('hidden');
+            if (textEl) {
+                const label = paused ? `Duraklatıldı: ${ayahNo}. Ayet` : `Okunuyor: ${ayahNo}. Ayet`;
+                textEl.innerHTML = `<i data-lucide="volume-2" class="w-6 h-6" style="color: var(--accent);"></i><span>${label}</span>`;
+            }
+            if (toggleBtn) {
+                if (paused) {
+                    toggleBtn.innerHTML = `<i data-lucide="play" class="w-5 h-5"></i><span>Devam Et</span>`;
+                } else {
+                    toggleBtn.innerHTML = `<i data-lucide="pause" class="w-5 h-5"></i><span>Duraklat</span>`;
+                }
+            }
+            if (window.lucide) lucide.createIcons();
+            updateFloatingBarPositions();
+        }
+
+        function togglePauseResumeAudio() {
+            if (!state.isPlaying) return;
+            if (state.isPaused) {
+                resumeAudio();
+            } else {
+                pauseAudio();
+            }
+        }
+
+        function pauseAudio() {
+            if (!state.isPlaying || state.isPaused) return;
+            window.speechSynthesis.pause();
+            state.isPaused = true;
+            document.getElementById('audioStatus').textContent = 'Duraklatıldı';
+            const surah = getCurrentSurahObj();
+            const ayahNo = (surah && surah.verses[state.readingIndex]) ? surah.verses[state.readingIndex].no : 1;
+            updateFloatingAudioBar(true, true, ayahNo);
+        }
+
+        function resumeAudio() {
+            if (!state.isPlaying || !state.isPaused) return;
+            window.speechSynthesis.resume();
+            state.isPaused = false;
+            document.getElementById('audioStatus').textContent = 'Devam ediyor...';
+            const surah = getCurrentSurahObj();
+            const ayahNo = (surah && surah.verses[state.readingIndex]) ? surah.verses[state.readingIndex].no : 1;
+            updateFloatingAudioBar(true, false, ayahNo);
+        }
+
+        function stopAudio() {
+            state.isPlaying = false;
+            state.isPaused = false;
+            state.readingIndex = -1;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            document.querySelectorAll('.verse-reading').forEach(el => el.classList.remove('verse-reading'));
+            const st = document.getElementById('audioStatus');
+            if (st) st.textContent = 'Hazır';
+            updateFloatingAudioBar(false, false, 1);
+        }
+
+        // --- 11. AYARLAR, TEMA, YAZI BOYUTU & ÖZLÜ SÖZ ---
+        function openSettings() {
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function setTheme(themeName) {
+            state.theme = themeName;
+            document.body.setAttribute('data-theme', themeName);
+            const labels = {
+                gece: 'Gece (Siyah)',
+                gunduz: 'Gündüz (Beyaz)',
+                huzur: 'Huzur (Krem)',
+                zumrut: 'Zümrüt (Yeşil)'
+            };
+            showToast(`Tema: ${labels[themeName] || themeName}`);
+        }
+
+        function setArabicMode(showArabic) {
+            state.showArabic = showArabic;
+            const btnMealOnly = document.getElementById('btnModeMealOnly');
+            const btnBoth = document.getElementById('btnModeBoth');
+            if (showArabic) {
+                btnBoth.className = 'app-btn-primary p-3.5 text-base font-bold';
+                btnMealOnly.className = 'app-btn-secondary p-3.5 text-base font-bold';
+            } else {
+                btnMealOnly.className = 'app-btn-primary p-3.5 text-base font-bold';
+                btnBoth.className = 'app-btn-secondary p-3.5 text-base font-bold';
+            }
+            const surah = getCurrentSurahObj();
+            if (surah) renderVerses(surah);
+            showToast(showArabic ? 'Arapça + Meal görünümü' : 'Sadece Meal görünümü');
+        }
+
+        function changeFontSize(delta) {
+            state.fontSize = Math.min(44, Math.max(16, state.fontSize + delta));
+            document.getElementById('fontSizeLabel').textContent = `${state.fontSize} px`;
+            document.querySelectorAll('.verse-meal-text').forEach(el => {
+                el.style.fontSize = state.fontSize + 'px';
+            });
+            document.querySelectorAll('.verse-arabic-text').forEach(el => {
+                el.style.fontSize = (state.fontSize + 10) + 'px';
+            });
+        }
+
+        function changeMeal(mealId) {
+            state.selectedMeal = mealId;
+            document.getElementById('mealSelectHome').value = mealId;
+            document.getElementById('mealSelectSettings').value = mealId;
+            updateHomeMealInfo();
+            const surah = getCurrentSurahObj();
+            if (surah) {
+                document.getElementById('readerSurahSubtitle').textContent = `${surah.verses.length} Ayet • ${getMealName(mealId)}`;
+                renderVerses(surah);
+            }
+            showToast(`Meal: ${getMealName(mealId)}`);
+        }
+
+        function updateQuote() {
+            const q = QUOTES[state.quoteIndex];
+            document.getElementById('quoteText').textContent = `"${q.text}"`;
+            document.getElementById('quoteAuthor').textContent = `— ${q.author}`;
+        }
+
+        function nextQuote() {
+            state.quoteIndex = (state.quoteIndex + 1) % QUOTES.length;
+            updateQuote();
+        }
+
+        // --- 12. BİLDİRİM ---
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0', '-translate-y-4');
+            el.classList.add('opacity-100', 'translate-y-0');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.remove('opacity-100', 'translate-y-0');
+                el.classList.add('opacity-0', '-translate-y-4');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
