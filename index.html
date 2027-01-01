@@ -2,6 +2,11 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
+    <link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Asım Taha Meal">
+<link rel="apple-touch-icon" href="./icon-192.png">
     <!-- Dokunmatik ekranda iki parmakla yakınlaştırmaya (pinch-to-zoom) tam izin verir -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>Asım Taha Meal</title>
@@ -79,7 +84,13 @@
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
         }
-
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js");
+  });
+}
+</script>
         body {
             background-color: var(--bg-main);
             color: var(--text-main);
